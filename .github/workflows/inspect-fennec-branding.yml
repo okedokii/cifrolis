@@ -1,33 +1,17 @@
-name: Inspect Fennec branding
+name: Prepare static branding overlay
 on:
   pull_request:
-    paths: ['.github/workflows/inspect-fennec-branding.yml']
+    paths: ['.github/workflows/inspect-fennec-branding.yml', 'kit/branding/prepare-overlay-once.py']
 permissions:
   contents: read
 jobs:
-  inspect:
+  prepare:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          set -eux
           git init fennec
           git -C fennec fetch --depth=1 https://gitlab.com/relan/fennecbuild.git b065c1071a5f2c7fa87f102fcba385d82681467f
           git -C fennec checkout --detach FETCH_HEAD
-          git -C fennec ls-tree -r HEAD fenix-overlay
-          cat fennec/fenix-disable-sent-from-fx.patch
-          find fennec/fenix-overlay -type f -name '*.xml' -print | sort
-          python3 -m pip install --break-system-packages Pillow
-          python3 - <<'PY'
-          from pathlib import Path
-          import base64
-          from PIL import Image
-          for p in sorted(Path('fennec/fenix-overlay').rglob('*')):
-              if p.is_file():
-                  print(p, p.stat().st_size)
-                  if p.suffix == '.webp':
-                      print(p, Image.open(p).size)
-                  if p.name == 'fenix_search_widget.webp':
-                      print('WIDGET_B64=' + base64.b64encode(p.read_bytes()).decode())
-                  if p.suffix == '.xml':
-                      print(p.read_text())
-          PY
+          python3 -m pip install --break-system-packages 'Pillow==13.0.0'
+          python3 kit/branding/prepare-overlay-once.py
