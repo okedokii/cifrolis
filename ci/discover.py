@@ -45,7 +45,8 @@ def main():
     releases = [r for page in json.loads(result.stdout) for r in page]
     build, code = decision(releases, version, event, int(os.environ['GITHUB_RUN_NUMBER']))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-        output.write(f'version={version}\nbuild={str(build).lower()}\ncode={code}\n')
+        jdk = '25.0.5+8.0.LTS' if int(version.split('.')[0]) >= 162 else '17'
+        output.write(f'version={version}\nbuild={str(build).lower()}\ncode={code}\njdk={jdk}\n')
 
 
 if __name__ == '__main__':
