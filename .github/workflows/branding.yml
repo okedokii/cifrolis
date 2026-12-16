@@ -1,0 +1,45 @@
+name: Check branding
+on:
+  pull_request:
+    paths: ['kit/scripts/install_branding.py', 'kit/branding/**', '.github/workflows/branding.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  branding:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          python -m pip install 'Pillow==13.0.0'
+      - uses: actions/checkout@v4
+        with:
+          repository: mozilla-firefox/firefox
+          ref: ce6adfe35a9021167733ceda961c17a59df8928b
+          path: upstream
+          sparse-checkout: |
+            mobile/android/fenix/app/src/main/res
+            mobile/android/fenix/app/src/release/res
+            mobile/android/fenix/app/src/main/AndroidManifest.xml
+            mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/SentFromFirefoxManager.kt
+          sparse-checkout-cone-mode: false
+      - run: python kit/scripts/install_branding.py --source-root upstream
+      - name: Verify resource syntax and identity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          app = Path('upstream/mobile/android/fenix/app/src')
+          for variant in ('main', 'release'):
+              for path in (app / variant / 'res').glob('*/*.xml'):
+                  ET.parse(path)
+          strings = ET.parse(app / 'main/res/values/static_strings.xml')
+          assert strings.find("string[@name='firefox']").text == 'Цифролис'
+          manifest = ET.parse(app / 'main/AndroidManifest.xml')
+          assert manifest.find('application').get('{http://schemas.android.com/apk/res/android}icon') == '@mipmap/ic_launcher'
+          PY
