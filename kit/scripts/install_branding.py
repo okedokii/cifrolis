@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 LOGO_SHA256 = '551c8ffc150a1648b997ab1774e8cafa1dadd64aa629be97439538b48dac698d'
+MONO_SHA256 = '82bb160406ca633840dbc5875e5bf7eb1dd84b6040c85c9115a1d6bcb40b52e9'
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 BRAND = 'Цифролис'
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -155,31 +156,37 @@ def vector_xml(original, artwork, monochrome=False):
     return '\n'.join(parts) + '\n'
 
 
-def mono_art(logo, size, fraction):
-    """Provisional high-contrast symbol: isolate the pale fox from the globe.
-
-    A dedicated vector symbol can replace this derived mask later.
-    """
-    src = centered(logo, (256, 256), 1.0)
-    mask = Image.new('L', src.size)
-    mask.putdata([
-        a if r >= 145 and g >= 155 and b >= 175 and r >= b * 0.63
-        and x < src.width * 0.62 else 0
-        for y in range(src.height) for x in range(src.width)
-        for r, g, b, a in [src.getpixel((x, y))]
-    ])
-    bounds = mask.getbbox()
-    if bounds is None:
-        raise ValueError('Monochrome logo mask is empty')
-    mask = mask.crop(bounds)
-    mask.thumbnail(tuple(max(1, round(d * fraction)) for d in size),
-                   Image.Resampling.LANCZOS)
-    canvas = Image.new('RGBA', size)
-    white = Image.new('RGBA', mask.size, 'white')
-    white.putalpha(mask)
-    canvas.alpha_composite(white, ((size[0] - mask.width) // 2,
-                                   (size[1] - mask.height) // 2))
-    return canvas
+def monochrome_vector(original, name):
+    """Use the approved monochrome emblem, with Android's original dimensions."""
+    svg_bytes = (ROOT / 'branding/logo-monochrome.svg').read_bytes()
+    if hashlib.sha256(svg_bytes).hexdigest() != MONO_SHA256:
+        raise ValueError('Monochrome logo checksum mismatch')
+    svg = ET.fromstring(svg_bytes)
+    path = svg.find('{http://www.w3.org/2000/svg}path')
+    if svg.get('viewBox') != '0 0 256 256' or path is None:
+        raise ValueError('Unexpected monochrome emblem format')
+    root = ET.fromstring(original)
+    if root.tag != 'vector':
+        raise ValueError('Expected vector drawable')
+    width = root.attrib[ANDROID + 'width']
+    height = root.attrib[ANDROID + 'height']
+    # Preserve the upstream splash/theme color so it remains visible in both
+    # themes; the notification and themed launcher use the white alpha mask.
+    color = '@color/fx_mobile_tertiary' if name == 'ic_splash_logo' else '#ffffffff'
+    scale = 0.92 if name == 'ic_status_logo' else 0.58
+    offset = 128 * (1 - scale)
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        f'    android:width="{width}" android:height="{height}"\n'
+        '    android:viewportWidth="256" android:viewportHeight="256">\n'
+        f'    <group android:scaleX="{scale}" android:scaleY="{scale}"\n'
+        f'        android:translateX="{offset:.3f}" android:translateY="{offset:.3f}">\n'
+        f'        <path android:fillColor="{color}" android:fillType="evenOdd"\n'
+        f'            android:pathData="{path.attrib["d"]}"/>\n'
+        '    </group>\n'
+        '</vector>\n'
+    )
 
 
 def replace_once(path, old, new):
@@ -250,7 +257,7 @@ def install(source_root):
             name = path.stem
             is_foreground = (name.startswith('ic_launcher_foreground')
                              and 'private' not in name)
-            is_mono = name in ('ic_launcher_monochrome', 'ic_status_logo')
+            is_mono = name in ('ic_launcher_monochrome', 'ic_status_logo', 'ic_splash_logo')
             is_wordmark = name.startswith(('ic_wordmark_text_', 'ic_logo_wordmark_'))
             is_logo = (name in ('ic_firefox', 'ic_splash_logo', 'ic_wordmark_logo',
                                 'expressive_firefox') or name in PREVIEW_ICONS
@@ -265,17 +272,18 @@ def install(source_root):
                     if name == 'ic_logo_wordmark_normal' and element.tag == 'inset':
                         continue
                     raise ValueError(f'Unsupported branding drawable: {path}')
+                if is_mono:
+                    path.write_text(monochrome_vector(original, name))
+                    changed.append(path)
+                    continue
                 w = float(element.attrib[ANDROID+'viewportWidth'])
                 h = float(element.attrib[ANDROID+'viewportHeight'])
                 size = (max(1, round(96*w/max(w,h))), max(1, round(96*h/max(w,h))))
                 if is_wordmark:
                     art = wordmark(logo, size, 'private' in name,
                                    name.startswith('ic_logo_wordmark_'))
-                elif is_mono:
-                    fraction = 0.58 if name == 'ic_launcher_monochrome' else 0.92
-                    art = mono_art(logo, size, fraction)
                 else:
-                    fraction = 0.58 if is_foreground or name == 'ic_splash_logo' else 0.95
+                    fraction = 0.58 if is_foreground else 0.95
                     art = centered(logo, size, fraction)
                     if 'pixelated' in name:
                         small = art.resize((max(1, size[0] // 5), max(1, size[1] // 5)),

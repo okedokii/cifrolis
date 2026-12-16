@@ -45,6 +45,19 @@ jobs:
           assert strings.find("string[@name='firefox']").text == 'Цифролис'
           manifest = ET.parse(app / 'main/AndroidManifest.xml')
           assert manifest.find('application').get('{http://schemas.android.com/apk/res/android}icon') == '@mipmap/ic_launcher'
+          svg = ET.parse('kit/branding/logo-monochrome.svg')
+          emblem = svg.find('{http://www.w3.org/2000/svg}path').get('d')
+          android = '{http://schemas.android.com/apk/res/android}'
+          for name, color in (
+              ('ic_splash_logo', '@color/fx_mobile_tertiary'),
+              ('ic_status_logo', '#ffffffff'),
+              ('ic_launcher_monochrome', '#ffffffff'),
+          ):
+              vector = ET.parse(app / 'main/res/drawable' / (name + '.xml'))
+              path = vector.find('group/path')
+              assert path.get(android + 'pathData') == emblem
+              assert path.get(android + 'fillType') == 'evenOdd'
+              assert path.get(android + 'fillColor') == color
           for variant in ('official', 'unofficial'):
               brand = Path('upstream/mobile/android/branding') / variant / 'locales/en-US/brand.ftl'
               assert '-brand-product-name = Цифролис' in brand.read_text()
