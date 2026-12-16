@@ -23,7 +23,6 @@ export CXX="$MOZBUILD_STATE_PATH/clang/bin/clang++"
 export HOST_CC="$MOZBUILD_STATE_PATH/clang/bin/clang"
 export HOST_CXX="$MOZBUILD_STATE_PATH/clang/bin/clang++"
 ac_add_options --with-libclang-path="$MOZBUILD_STATE_PATH/clang/lib"
-ac_add_options --with-clang-path="$MOZBUILD_STATE_PATH/clang/bin/clang"
 ac_add_options --with-wasi-sysroot="$MOZBUILD_STATE_PATH/sysroot-wasm32-wasi"
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/../obj-arm64
 mk_add_options MOZ_MAKE_FLAGS=-j2

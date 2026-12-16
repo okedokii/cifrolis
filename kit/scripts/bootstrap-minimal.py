@@ -56,14 +56,11 @@ subprocess.run([
 java_bin = Path(os.environ["JAVA_HOME"]) / "bin"
 subprocess.run([str(java_bin / "javac"), "-version"], check=True)
 android.ensure_gradle_jdk_installations(java_bin.parent, gradle_props=properties)
-android.ensure_android_ndk("linux")
-android.ensure_android_sdk("linux", android.get_os_tag_for_android("linux", "x86_64"))
-android.ensure_bundletool()
 packages = android.get_android_packages(android.AndroidPackageList.ALL) - {"emulator"}
 assert packages == {"platform-tools", "build-tools;37.0.0", "platforms;android-37.2"}
-android.ensure_android_packages(
-    "linux", "x86_64", packages=packages, avd_manifest=None, no_interactive=True,
-)
+# Use Mozilla's common entry point, which delegates to the appropriate SDK
+# installer in both Firefox 161 (sdkmanager) and 162 (android CLI).
+android.ensure_android("linux", "x86_64", packages=packages, no_interactive=True)
 proxy_values = {"systemProp." + key: value for key, value in java_proxy_properties().items()}
 proxy_keys = {key.lower() for key in proxy_values}
 values = {}
