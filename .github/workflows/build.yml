@@ -32,6 +32,7 @@ jobs:
       version: ${{ steps.discover.outputs.version }}
       code: ${{ steps.discover.outputs.code }}
       build: ${{ steps.discover.outputs.build }}
+      jdk: ${{ steps.discover.outputs.jdk }}
     steps:
       - uses: actions/checkout@v4
       - id: discover
@@ -104,7 +105,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ needs.discover.outputs.jdk }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -184,7 +185,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ needs.discover.outputs.jdk }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

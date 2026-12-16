@@ -68,9 +68,12 @@ for record in manifest['archives']:
 # Select the private-release patch by the exact upstream manifest shape, not a
 # major-version guess. Unknown changes still fail the zero-fuzz patch checks.
 release_manifest = (source / 'mobile/android/fenix/app/src/release/AndroidManifest.xml').read_text()
-private_patch = ('private-release-shared-uid-max.patch'
-                 if 'android:sharedUserMaxSdkVersion="32"' in release_manifest
-                 else 'private-release.patch')
+if 'android:sharedUserMaxSdkVersion="32"' in release_manifest:
+    private_patch = ('private-release-shared-uid-max-tools.patch'
+                     if 'tools:targetApi="33"' in release_manifest
+                     else 'private-release-shared-uid-max.patch')
+else:
+    private_patch = 'private-release.patch'
 rust_patch = 'rust-thinlto-159.patch'
 for name in ('build-configuration.patch', 'gradle-environment.patch', private_patch, 'manifest-initializer.patch', rust_patch):
     patch = kit / 'patches' / name

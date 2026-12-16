@@ -23,7 +23,7 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
     if command -v javac >/dev/null 2>&1; then
         JAVA_HOME=$(dirname -- "$(dirname -- "$(readlink -f -- "$(command -v javac)")")")
     else
-        printf '%s\n' 'JDK 17 is required. Install a JDK or set JAVA_HOME.' >&2
+        printf '%s\n' 'Install the JDK required by the selected Firefox version or set JAVA_HOME.' >&2
         return 1
     fi
 fi

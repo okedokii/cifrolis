@@ -1,5 +1,5 @@
 {
-  "firefox_version": "161.0",
+  "firefox_version": "162.0.1",
   "host": "Linux x86_64",
   "target": "Android arm64-v8a",
   "archives": [
@@ -32,7 +32,7 @@
     }
   ],
   "bootstrap": {
-    "implementation": "Firefox Android 161.0 mozboot requirements reviewed; Rust follows the verified source; existing hash-pinned Clang/WASI artifacts retained pending full build validation.",
+    "implementation": "Firefox Android 162.0.1 source reviewed; Gradle daemon JDK 25; existing hash-pinned Clang/WASI retained pending full build validation.",
     "rust_toolchain": "1.95.0",
     "rust_target": "aarch64-linux-android",
     "rustup": {
@@ -62,13 +62,13 @@
       "version": "1.18.3",
       "url": "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar"
     },
-    "original_system_jdk": "OpenJDK 17.0.20+8",
+    "original_system_jdk": "OpenJDK 25.0.5+8 (upstream requirement)",
     "original_node": "24.19.0",
     "certificate_verifier_python_package": "cryptography==50.0.2"
   },
   "source_git": {
     "repository": "https://github.com/mozilla-firefox/firefox.git",
-    "tag": "FIREFOX-ANDROID_161_0_RELEASE",
-    "commit": "9c70d5d48c866afc2e581d6b7ff6de98a1371d99"
+    "tag": "FIREFOX-ANDROID_162_0_1_RELEASE",
+    "commit": "ce6adfe35a9021167733ceda961c17a59df8928b"
   }
 }
