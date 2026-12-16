@@ -19,6 +19,7 @@ class BrandingTextTest(unittest.TestCase):
         <string name="onboarding_welcome_to_firefox">歡迎使用Firefox</string>
         <string name="onboarding_preferences_dialog_title">Pomóż nam ulepszać Firefoksa</string>
         <string name="firefox_labs_title">Firefox Labs</string>
+        <string name="default_browser_experiment_card_text">Open in Firefox.</string>
         <string name="nova_onboarding_tou_body_line_1_link_text">Firefox Terms of Use</string>
         <string name="sign_in_instructions">Open Firefox at firefox.com/pair</string>
         <string name="firefox_suggest_header">Firefox Suggest</string>
@@ -28,6 +29,7 @@ class BrandingTextTest(unittest.TestCase):
         self.assertIn('歡迎使用Цифролис', out)
         self.assertIn('Pomóż nam ulepszać Цифролис', out)
         self.assertIn('Цифролис Labs', out)
+        self.assertIn('Open in Цифролис.', out)
         self.assertIn('Firefox Terms of Use', out)
         self.assertIn('Open Firefox at firefox.com/pair', out)
         self.assertIn('Firefox Suggest', out)

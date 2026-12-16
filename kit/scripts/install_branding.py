@@ -82,7 +82,7 @@ STRING = re.compile(r'(<string\b[^>]*\bname="([^"]+)"[^>]*>)(.*?)(</string>)', r
 BRAND_WORD = re.compile(
     r'(?<![./@])(?:Firefox Daylight|Firefox Fenix|Firefox|'
     r'Firefoks(?:owi|ie|em|ów|a|u)?|Файрфокс|Фаерфокс|'
-    r'فايرفوكس|فایرفاکس|فایرفاکس|फ़ायरफ़ॉक्स)(?![./@])',
+    r'فايرفوكس|فایرفاکس|फ़ायरफ़ॉक्स)(?!\.[A-Za-z0-9]|[/@])',
     re.I,
 )
 # These are references to external products, services, URLs or Mozilla's
