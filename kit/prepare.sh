@@ -30,11 +30,11 @@ if not re.search(rf"\bjavac {required}(?:\.|\s|$)", actual):
 PY
 RUSTUP_TOOLCHAIN=$(python3 "$SCRIPT_ROOT/../ci/rust_toolchain.py" "$FIREFOX_SOURCE_DIR")
 export RUSTUP_TOOLCHAIN
+python3 "$SCRIPT_ROOT/scripts/install_branding.py" --source-root "$FIREFOX_SOURCE_DIR"
 if [[ ! -x "$FIREFOX_BUILD_ROOT/verify-venv/bin/python" ]]; then
     python3 -m venv "$FIREFOX_BUILD_ROOT/verify-venv"
 fi
-"$FIREFOX_BUILD_ROOT/verify-venv/bin/python" -m pip install 'cryptography==50.0.2' 'Pillow==13.0.0'
-"$FIREFOX_BUILD_ROOT/verify-venv/bin/python" "$SCRIPT_ROOT/scripts/install_branding.py" --source-root "$FIREFOX_SOURCE_DIR"
+"$FIREFOX_BUILD_ROOT/verify-venv/bin/python" -m pip install 'cryptography==50.0.2'
 "$FIREFOX_BUILD_ROOT/verify-venv/bin/python" "$SCRIPT_ROOT/scripts/inject_certificates.py" \
     --cert-dir "$SCRIPT_ROOT/certs" --source-root "$FIREFOX_SOURCE_DIR" --apply \
     > "$FIREFOX_BUILD_ROOT/logs/source-certificates.json"
