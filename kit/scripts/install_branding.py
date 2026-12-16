@@ -271,9 +271,20 @@ def install(source_root):
                 if is_wordmark:
                     art = wordmark(logo, size, 'private' in name,
                                    name.startswith('ic_logo_wordmark_'))
+                elif is_mono:
+                    fraction = 0.58 if name == 'ic_launcher_monochrome' else 0.92
+                    art = mono_art(logo, size, fraction)
                 else:
-                    art = centered(logo, size, 0.58 if is_foreground or name in (
-                        'ic_splash_logo', 'ic_launcher_monochrome') else 0.95)
+                    fraction = 0.58 if is_foreground or name == 'ic_splash_logo' else 0.95
+                    art = centered(logo, size, fraction)
+                    if 'pixelated' in name:
+                        small = art.resize((max(1, size[0] // 5), max(1, size[1] // 5)),
+                                           Image.Resampling.NEAREST)
+                        art = small.resize(size, Image.Resampling.NEAREST)
+                    elif 'minimal' in name:
+                        alpha = art.getchannel('A')
+                        art = ImageOps.grayscale(art).convert('RGBA')
+                        art.putalpha(alpha)
                 path.write_text(vector_xml(original, art, is_mono))
             elif path.suffix.lower() in ('.png', '.webp'):
                 with Image.open(path) as old:
@@ -314,132 +325,6 @@ def install(source_root):
                  '<color name="ic_launcher_background">#F0F3FA</color>')
     changed.append(colors)
     changed.extend(install_gecko_branding(source_root, logo))
-    required = {'ic_launcher_foreground.xml', 'ic_launcher_monochrome.xml',
-                'ic_status_logo.xml', 'ic_splash_logo.xml', 'ic_wordmark_logo.webp'}
-    missing = required - {p.name for p in changed}
-    if missing:
-        raise ValueError(f'Missing expected branding assets: {sorted(missing)}')
-    for path in changed:
-        print(f'Branding: {path.relative_to(source_root)}')
-    print(f'Updated {len(changed)} files using verified logo {LOGO_SHA256}')
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source-root', type=Path, required=True)
-    install(parser.parse_args().source_root)
-,
-                                      lambda m: m[1] + BRAND, text, flags=re.M)
-                if count != 1:
-                    raise ValueError(f'Missing Gecko branding key {key}: {path}')
-            path.write_text(text)
-            changed.append(path)
-        # Keep vendor Mozilla, application ID, user-agent and configure settings.
-        for filename in ('about.png', 'favicon32.png', 'favicon64.png'):
-            path = root / 'content' / filename
-            with Image.open(path) as old:
-                size = old.size
-            centered(logo, size).save(path)
-            changed.append(path)
-    return changed
-
-
-def install(source_root):
-    logo_bytes = base64.b64decode(b''.join(
-        (ROOT / 'branding/logo.png.b64').read_bytes().split()), validate=True)
-    if hashlib.sha256(logo_bytes).hexdigest() != LOGO_SHA256:
-        raise ValueError('Selected logo checksum mismatch')
-    logo = Image.open(BytesIO(logo_bytes)).convert('RGBA')
-    app = source_root / 'mobile/android/fenix/app'
-    main = app / 'src/main/res'
-    release = app / 'src/release/res'
-    if not (main / 'values/strings.xml').is_file():
-        raise ValueError('Missing Fenix resources')
-    if not (release / 'values/static_strings.xml').is_file():
-        raise ValueError('Missing release branding resources')
-    manifest = ET.parse(app / 'src/main/AndroidManifest.xml')
-    application = manifest.getroot().find('application')
-    if application is None or application.get(ANDROID+'icon') != '@mipmap/ic_launcher':
-        raise ValueError('Unexpected default launcher; review upstream branding')
-    # Preserve every alias and its resource ID. Updating the original resources
-    # also covers existing shortcuts, the icon picker, and themed launcher icons.
-    changed = []
-    for res in (main, release):
-        for path in sorted(res.glob('values*/*.xml')):
-            original = path.read_text()
-            updated = rebrand_strings(original)
-            if updated != original:
-                ET.fromstring(updated)
-                path.write_text(updated)
-                changed.append(path)
-        for path in sorted(res.glob('drawable*/*')):
-            name = path.stem
-            is_foreground = (name.startswith('ic_launcher_foreground')
-                             and 'private' not in name)
-            is_mono = name in ('ic_launcher_monochrome', 'ic_status_logo')
-            is_wordmark = name.startswith(('ic_wordmark_text_', 'ic_logo_wordmark_'))
-            is_logo = name in ('ic_firefox', 'ic_splash_logo', 'ic_wordmark_logo',
-                               'expressive_firefox')
-            if not (is_foreground or is_mono or is_wordmark or is_logo):
-                continue
-            if path.suffix == '.xml':
-                original = path.read_text()
-                element = ET.fromstring(original)
-                # The night-mode inset references an already branded bitmap.
-                if element.tag != 'vector':
-                    if name == 'ic_logo_wordmark_normal' and element.tag == 'inset':
-                        continue
-                    raise ValueError(f'Unsupported branding drawable: {path}')
-                w = float(element.attrib[ANDROID+'viewportWidth'])
-                h = float(element.attrib[ANDROID+'viewportHeight'])
-                size = (max(1, round(96*w/max(w,h))), max(1, round(96*h/max(w,h))))
-                if is_wordmark:
-                    art = wordmark(logo, size, 'private' in name,
-                                   name.startswith('ic_logo_wordmark_'))
-                elif is_mono:
-                    art = mono_art(logo, size, 0.58 if name == 'ic_launcher_monochrome' else 0.92)
-                else:
-                    art = centered(logo, size, 0.58 if is_foreground or name == 'ic_splash_logo' else 0.95)
-                    if 'pixelated' in name:
-                        small = art.resize((max(1, size[0] // 5), max(1, size[1] // 5)),
-                                           Image.Resampling.NEAREST)
-                        art = small.resize(size, Image.Resampling.NEAREST)
-                    elif 'minimal' in name:
-                        alpha = art.getchannel('A')
-                        art = ImageOps.grayscale(art).convert('RGBA')
-                        art.putalpha(alpha)
-                path.write_text(vector_xml(original, art, is_mono))
-            elif path.suffix.lower() in ('.png', '.webp'):
-                with Image.open(path) as old:
-                    size = old.size
-                if is_wordmark:
-                    art = wordmark(logo, size, 'private' in name,
-                                   name.startswith('ic_logo_wordmark_'))
-                else:
-                    art = centered(logo, size)
-                art.save(path, lossless=True) if path.suffix == '.webp' else art.save(path)
-            else:
-                raise ValueError(f'Unsupported branding asset: {path}')
-            changed.append(path)
-        for path in sorted(res.glob('mipmap*/*')):
-            if (path.stem.startswith('ic_launcher') and 'private' not in path.stem
-                    and path.suffix.lower() in ('.png', '.webp')):
-                with Image.open(path) as old:
-                    size = old.size
-                art = centered(logo, size)
-                art.save(path, lossless=True) if path.suffix == '.webp' else art.save(path)
-                changed.append(path)
-    # Retain upstream legal names, URLs, service identifiers and notices. Sharing
-    # must not advertise Mozilla's own APK; retain optional attribution and link
-    # to the actual distribution page, without changing settings/telemetry.
-    java = app / 'src/main/java/org/mozilla/fenix/share/SentFromFirefoxManager.kt'
-    text = java.read_text()
-    old = '            downloadLink,'
-    new = '            "https://github.com/okedokii/cifrolis/releases",'
-    if text.count(old) != 1:
-        raise ValueError('Share attribution hook changed; review upstream')
-    java.write_text(text.replace(old, new))
-    changed.append(java)
     required = {'ic_launcher_foreground.xml', 'ic_launcher_monochrome.xml',
                 'ic_status_logo.xml', 'ic_splash_logo.xml', 'ic_wordmark_logo.webp'}
     missing = required - {p.name for p in changed}
