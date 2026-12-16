@@ -21,6 +21,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # use Firefox on another device. Only edit known app-facing resource values.
 TEXT_KEYS = frozenset('''
 firefox
+app_name
+app_name_firefox
+preferences_sync_debug_quit_button_title
+preferences_sync_debug_quit_button_summary
+profiler_filter_firefox
+profiler_filter_firefox_explain
+profiler_filter_graphics_explain
+profiler_filter_media_explain
+profiler_filter_networking_explain
+onboarding_redesign_tou_body_two
+nova_onboarding_tou_body_line_2
 onboarding_preferences_dialog_title
 onboarding_preferences_dialog_usage_data_description_2
 onboarding_welcome_to_firefox
@@ -65,13 +76,73 @@ PREVIEW_ICONS = {'ic_retro_2004', 'ic_pixelated', 'ic_cuddling', 'ic_pride',
 ILLUSTRATIONS = {'ic_onboarding_welcome', 'firefox_as_default_banner_illustration'}
 RELEASES_URL = 'https://github.com/okedokii/cifrolis/releases'
 STRING = re.compile(r'(<string\b[^>]*\bname="([^"]+)"[^>]*>)(.*?)(</string>)', re.S)
-BRAND_WORD = re.compile(r'(?<![\w./@-])(?:Firefox Daylight|Firefox)(?![\w./@-])', re.I)
+# Names embedded in CJK sentences and words with localized inflections must
+# also be matched. Restrict changes to explicitly classified resource keys.
+# Do not match the host or query value of an actual Firefox URL.
+BRAND_WORD = re.compile(
+    r'(?<![./@])(?:Firefox Daylight|Firefox Fenix|Firefox|'
+    r'Firefoks(?:owi|ie|em|ów|a|u)?|Файрфокс|Фаерфокс|'
+    r'فايرفوكس|فایرفاکس|فایرفاکس|फ़ायरफ़ॉक्स)(?![./@])',
+    re.I,
+)
+# These are references to external products, services, URLs or Mozilla's
+# actual marketing campaigns/terms. Renaming them would mislead users.
+EXTERNAL_TEXT_KEYS = frozenset('''
+onboarding_redesign_tou_body_one_link_text
+nova_onboarding_tou_body_line_1
+nova_onboarding_tou_body_line_1_link_text
+onboarding_marketing_redesign_title
+onboarding_marketing_redesign_opt_out_checkbox
+onboarding_marketing_body_1
+nova_onboarding_marketing_body
+nova_onboarding_marketing_body_2
+nova_onboarding_marketing_body_3
+nova_onboarding_marketing_body_4
+nova_onboarding_marketing_body_5
+nova_onboarding_marketing_body_6
+nova_onboarding_marketing_body_7
+nova_onboarding_marketing_body_line_two
+nova_onboarding_marketing_body_line_three
+nova_onboarding_marketing_primary_button_text
+preferences_marketing_data_description_4
+nova_onboarding_sync_pairing_body
+pair_instructions_2
+sign_in_instructions
+sign_in_create_account_text
+fxa_received_tab_channel_description
+sync_connect_device_dialog
+sync_send_tab_empty_state_description
+synced_tabs_no_tabs
+search_add_custom_engine_suggest_string_example_2
+firefox_suggest_header
+firefox_suggest_online_header
+preference_search_address_bar_fx_suggest
+preference_search_learn_about_fx_suggest
+preferences_debug_settings_fxsuggest
+'''.split())
+AUDIT_WORD = re.compile(
+    r'Firefox|Firefoks|Файрфокс|Фаерфокс|فايرفوكس|فایرفاکس|फ़ायरफ़ॉक्स',
+    re.I,
+)
+
+
+def audit_strings(text):
+    """Report unclassified or incompletely replaced product names."""
+    for entry in ET.fromstring(text).findall('string'):
+        key = entry.get('name')
+        value = ''.join(entry.itertext())
+        if key not in EXTERNAL_TEXT_KEYS and AUDIT_WORD.search(value):
+            yield key, value
+
 
 # Keep the translation, placeholders, comments and XML escaping intact.
 def rebrand_strings(text):
     def edit(match):
         start, key, value, end = match.groups()
-        if key in TEXT_KEYS:
+        if key in ('app_name', 'app_name_firefox', 'firefox'):
+            if AUDIT_WORD.search(value):
+                value = BRAND
+        elif key in TEXT_KEYS:
             value = BRAND_WORD.sub(BRAND, value)
         if key in ('sent_from_firefox_template', 'sent_from_firefox_template_short'):
             value = value.replace(' 🦊', '').replace('🦊', '')

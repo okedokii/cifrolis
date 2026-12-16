@@ -17,6 +17,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-dejavu-core
           python -m pip install 'Pillow==13.0.0'
+      - run: python -m unittest discover -s kit/branding -p 'test_*.py'
       - uses: actions/checkout@v4
         with:
           repository: mozilla-firefox/firefox
@@ -63,17 +64,28 @@ jobs:
               assert '-brand-product-name = Цифролис' in brand.read_text()
               assert '-vendor-short-name = Mozilla' in brand.read_text()
           PY
-      - name: Record remaining literal Firefox names
+      - name: Check remaining user-facing Firefox names
         run: |
           python - <<'PY'
           from collections import Counter
+          import importlib.util
           from pathlib import Path
-          import re
           import xml.etree.ElementTree as ET
+          spec = importlib.util.spec_from_file_location('branding', 'kit/scripts/install_branding.py')
+          branding = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(branding)
           counts = Counter()
+          remaining = []
           for path in Path('upstream/mobile/android/fenix/app/src').glob('*/res/values*/*.xml'):
               for value in ET.parse(path).getroot().findall('string'):
-                  if re.search(r'\bFirefox\b', ''.join(value.itertext()), re.I):
+                  if branding.AUDIT_WORD.search(''.join(value.itertext())):
                       counts[value.get('name')] += 1
-          print('\n'.join(f'{key}: {count}' for key, count in sorted(counts.items())))
+              for key, value in branding.audit_strings(path.read_text()):
+                  remaining.append((str(path), key, value))
+          print('Explicitly preserved upstream references:')
+          print('\n'.join(f'{key}: {count}' for key, count in sorted(counts.items())
+                          if key in branding.EXTERNAL_TEXT_KEYS))
+          for path, key, value in remaining:
+              print(f'Unresolved: {path} {key}: {value}')
+          assert not remaining, f'{len(remaining)} unclassified branding strings'
           PY
