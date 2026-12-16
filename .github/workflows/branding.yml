@@ -1,0 +1,45 @@
+name: Check branding
+on:
+  pull_request:
+    paths:
+      - 'kit/branding/**'
+      - 'kit/scripts/install_branding.py'
+      - 'kit/downloads.json'
+      - '.github/workflows/branding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  branding:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read pinned Firefox source
+        id: source
+        run: |
+          echo "ref=$(python3 -c 'import json; print(json.load(open("kit/downloads.json"))["source_git"]["commit"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: mozilla-firefox/firefox
+          ref: ${{ steps.source.outputs.ref }}
+          path: upstream
+          sparse-checkout: mobile/android/fenix/app/src
+      - run: python3 kit/scripts/install_branding.py --source-root upstream
+      - name: Verify the copied overlay
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          overlay = Path('kit/branding/fenix-overlay')
+          app = Path('upstream/mobile/android/fenix/app')
+          files = [p for p in overlay.rglob('*') if p.is_file()]
+          assert len(files) == 40
+          for p in files:
+              assert p.read_bytes() == (app / 'src/release' / p.relative_to(overlay)).read_bytes(), p
+              if p.suffix == '.xml':
+                  ET.parse(p)
+          for p in app.glob('src/*/res/values*/*strings.xml'):
+              assert 'Firefox' not in p.read_text(), p
+              ET.parse(p)
+          print(f'Copied and checked {len(files)} static overlay files')
+          PY
