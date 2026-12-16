@@ -202,7 +202,23 @@ def install_gecko_branding(source_root, logo):
             path = root / 'locales/en-US' / filename
             text = path.read_text()
             for key in keys:
-                text, count = re.subn(r'^(' + re.escape(key) + r'[ \t]*=[ \t]*).+
+                text, count = re.subn(r'^(' + re.escape(key) + r'[ \t]*=[ \t]*).+$',
+                                      lambda m: m[1] + BRAND, text, flags=re.M)
+                if count != 1:
+                    raise ValueError(f'Missing Gecko branding key {key}: {path}')
+            path.write_text(text)
+            changed.append(path)
+        # Keep vendor Mozilla, application ID, user-agent and configure settings.
+        for filename in ('about.png', 'favicon32.png', 'favicon64.png'):
+            path = root / 'content' / filename
+            with Image.open(path) as old:
+                size = old.size
+            centered(logo, size).save(path)
+            changed.append(path)
+    return changed
+
+
+def install(source_root):
     logo_bytes = base64.b64decode(b''.join(
         (ROOT / 'branding/logo.png.b64').read_bytes().split()), validate=True)
     if hashlib.sha256(logo_bytes).hexdigest() != LOGO_SHA256:
